@@ -1,6 +1,6 @@
-# Superstore Sales Analytics
+# SalesLens: Superstore Sales Analytics
 
-An interactive sales analytics dashboard built with Python and Streamlit. It analyzes 9,994 order lines from the Superstore dataset (January 2014 to December 2017) and turns them into KPIs, charts and automatically generated business insights.
+**SalesLens** is an interactive retail sales analytics dashboard built with Python and Streamlit. It analyzes 9,994 order lines from the Superstore dataset (January 2014 to December 2017) and turns them into KPIs, charts and automatically generated business insights. The interface was first designed in Figma and then built in Streamlit.
 
 **Live demo:** [superstore-sales-analytics-by-srishti.streamlit.app](https://superstore-sales-analytics-by-srishti.streamlit.app)
 
@@ -8,10 +8,13 @@ An interactive sales analytics dashboard built with Python and Streamlit. It ana
 
 ## Features
 
+- **Sidebar navigation:** 6 pages: Overview, Sales, Products, Customers, Intelligence and Data & Quality
 - **Filters:** order date range, region, customer segment, category, ship mode and Top N
 - **KPI cards:** sales, profit, profit margin, orders, customers and average order value, with year-over-year change
 - **Auto-generated insights:** best region, loss-making sub-categories, discount impact and best month
-- **7 tabs:** Summary, Products, Geography, Customers (RFM), Forecast, Discounts and Data
+- **Advanced analysis:** anomaly detection, Pareto (80/20) analysis, RFM customer segmentation, sales forecast and discount impact
+- **Interactive charts:** scroll or pinch to zoom, drag to pan, double-click to reset
+- **Export:** download the filtered data as CSV
 
 ## Key Insights
 
@@ -38,6 +41,7 @@ Charts produced by `src/analysis.py`:
 - Python
 - pandas and NumPy for data cleaning and analysis
 - Plotly for interactive charts
+- Figma for the UI design
 - Streamlit for the dashboard
 - matplotlib and seaborn for exploratory analysis
 
