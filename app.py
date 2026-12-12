@@ -5,13 +5,14 @@ anomaly detection, US map, treemap, heatmap, Pareto (80/20) analysis,
 RFM customer segmentation, 6-12 month sales forecast, discount analysis,
 and CSV download.
 
-Styled to match the Figma prototype "Superstore Intelligence".
+SalesLens: styled to match the Figma prototype.
 
 Run from the project root:
     streamlit run app.py
 """
 from pathlib import Path
 
+import base64
 import re
 
 import numpy as np
@@ -24,7 +25,7 @@ import streamlit as st
 DATA_PATH = Path("data/Sample - Superstore.csv")
 GREEN, RED, BLUE, AMBER = "#107552", "#ad344a", "#4e46d9", "#c98a1b"
 
-st.set_page_config(page_title="Superstore Intelligence", page_icon="📊", layout="wide",
+st.set_page_config(page_title="SalesLens", page_icon="📊", layout="wide",
                    initial_sidebar_state="expanded")
 
 STATE_ABBR = {
@@ -124,16 +125,16 @@ pio.templates["superstore"] = go.layout.Template(layout=dict(
     title=dict(font=dict(size=16, color=INK)),
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
     colorway=[BLUE, AMBER, GREEN, RED, "#8b86e8", MUTED],
-    xaxis=dict(gridcolor=LINE, linecolor=LINE, zeroline=False),
-    yaxis=dict(gridcolor=LINE, linecolor=LINE, zeroline=False),
+    xaxis=dict(gridcolor=LINE, linecolor=LINE, zeroline=False, automargin=True, title=dict(standoff=12)),
+    yaxis=dict(gridcolor=LINE, linecolor=LINE, zeroline=False, automargin=True, title=dict(standoff=14)),
     legend=dict(orientation="h", y=-0.2, title=dict(text="")),
-    margin=dict(l=20, r=20, t=60, b=40),
+    margin=dict(l=24, r=24, t=60, b=40),
 ))
 pio.templates.default = "superstore"
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap');
 html, body, .stApp, button, input, textarea { font-family: 'Inter', sans-serif; }
 .stApp { background: #f6f8fc; color: #151a30; }
 header[data-testid="stHeader"] { background: transparent; }
@@ -142,14 +143,14 @@ header[data-testid="stHeader"] { background: transparent; }
 section[data-testid="stSidebar"] { background: #11172b; }
 section[data-testid="stSidebar"] div[role="radiogroup"] { gap: .2rem; }
 section[data-testid="stSidebar"] div[role="radiogroup"] label { padding: .55rem .8rem; border-radius: 10px; width: 100%; }
-section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-child { display: none; }
+section[data-testid="stSidebar"] div[role="radiogroup"] label > div:first-of-type:not(:has([data-testid="stMarkdownContainer"])) { display: none; }
 section[data-testid="stSidebar"] div[role="radiogroup"] label p { color: #adb9d1; font-size: .95rem; }
 section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) { background: #272b4c; }
 section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) p { color: #ffffff; font-weight: 600; }
 .brand { display: flex; gap: 10px; align-items: center; margin-bottom: 1.6rem; }
-.brand .logo { background: #4e46d9; color: #fff; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-.brand b { color: #fff; font-size: 1rem; }
-.brand small { display: block; color: #adb9d1; letter-spacing: .12em; font-size: .6rem; }
+.brand img { width: 40px; height: 40px; }
+.brand b { color: #fff; font-family: 'Sora', sans-serif; font-size: 1.3rem; letter-spacing: -.01em; }
+.brand small { display: block; color: #8f9bd8; letter-spacing: .18em; font-size: .6rem; margin-top: 2px; }
 .nav-eyebrow { color: #7f8aa8; font-size: .68rem; letter-spacing: .12em; margin: .4rem 0 .5rem; }
 .ds-chip { background: #1b2340; border-radius: 10px; padding: 10px 12px; color: #adb9d1; font-size: .78rem; margin-top: 2.5rem; }
 .ds-chip b { color: #fff; }
@@ -157,7 +158,7 @@ section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked)
 .crumb b { color: #151a30; }
 .eyebrow { color: #4e46d9; font-size: .72rem; font-weight: 700; letter-spacing: .1em; margin-top: .6rem; }
 .chip-tag { background: #eeedff; color: #4e46d9; padding: 2px 8px; border-radius: 6px; font-size: .66rem; margin-left: 8px; letter-spacing: .06em; }
-.page-title { font-size: 2.5rem; font-weight: 700; color: #151a30; margin: .1rem 0 0; line-height: 1.15; }
+.page-title { font-family: 'Sora', sans-serif; font-size: 2.4rem; font-weight: 700; color: #151a30; margin: .1rem 0 0; line-height: 1.15; }
 .page-sub { color: #56627a; margin: .2rem 0 .8rem; }
 div[data-testid="stMetric"] { background: #ffffff; border-radius: 14px; }
 div[data-testid="stMetricLabel"] p { color: #56627a; }
@@ -188,12 +189,32 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 
 def plot(fig):
-    st.plotly_chart(fig, theme=None)
+    """Scroll or pinch to zoom, drag to pan, double-click to reset."""
+    fig.update_layout(dragmode="pan")
+    st.plotly_chart(fig, theme=None, config=PLOT_CONFIG)
 
 
 def money(x):
     return f"${x / 1e6:.2f}M" if abs(x) >= 1e6 else f"${x:,.0f}"
 
+
+BRAND, TAGLINE = "SalesLens", "RETAIL ANALYTICS"
+LOGO_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">'
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#6c63ff"/><stop offset="1" stop-color="#3a32c2"/></linearGradient></defs>'
+    '<rect width="40" height="40" rx="12" fill="url(#g)"/>'
+    '<rect x="9" y="23" width="4.5" height="9" rx="1.6" fill="#fff" fill-opacity=".55"/>'
+    '<rect x="15.5" y="18" width="4.5" height="14" rx="1.6" fill="#fff" fill-opacity=".8"/>'
+    '<rect x="22" y="13" width="4.5" height="19" rx="1.6" fill="#fff"/>'
+    '<circle cx="29.5" cy="12.5" r="5.2" fill="none" stroke="#c9c5ff" stroke-width="2.2"/>'
+    '<line x1="33.3" y1="16.3" x2="36" y2="19" stroke="#c9c5ff" stroke-width="2.2" stroke-linecap="round"/>'
+    '</svg>'
+)
+LOGO_URI = "data:image/svg+xml;base64," + base64.b64encode(LOGO_SVG.encode()).decode()
+
+PLOT_CONFIG = {"scrollZoom": True, "displaylogo": False, "doubleClick": "reset",
+               "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
 
 PAGES = ["Overview", "Sales", "Products", "Customers", "Intelligence", "Data & Quality"]
 HEADERS = {
@@ -221,8 +242,8 @@ df = load_data()
 
 with st.sidebar:
     st.markdown(
-        '<div class="brand"><div class="logo">&#9646;&#9646;</div>'
-        '<div><b>Superstore</b><small>INTELLIGENCE</small></div></div>'
+        f'<div class="brand"><img src="{LOGO_URI}" alt="logo">'
+        f'<div><b>{BRAND}</b><small>{TAGLINE}</small></div></div>'
         '<div class="nav-eyebrow">WORKSPACE</div>',
         unsafe_allow_html=True,
     )
@@ -419,7 +440,7 @@ if page == "Overview":
         dd = dow.groupby("day")["sales"].sum().reindex(order).reset_index()
         plot(px.bar(dd, x="day", y="sales", title="Sales by day of week",
                     color_discrete_sequence=[BLUE], labels={"day": ""}))
-    st.markdown('<div class="tiny">SUPERSTORE INTELLIGENCE &nbsp;/&nbsp; Figures come from the Superstore sample dataset.</div>',
+    st.markdown('<div class="tiny">SALESLENS &nbsp;/&nbsp; Figures come from the Superstore sample dataset.</div>',
                 unsafe_allow_html=True)
 
 
