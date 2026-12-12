@@ -2,6 +2,8 @@
 
 An interactive sales analytics dashboard built with Python and Streamlit. It analyzes 9,994 order lines from the Superstore dataset (January 2014 to December 2017) and turns them into KPIs, charts and automatically generated business insights.
 
+**Live demo:** [superstore-sales-analytics-by-srishti.streamlit.app](https://superstore-sales-analytics-by-srishti.streamlit.app)
+
 ![Dashboard](screenshots/dashboard.png)
 
 ## Features
